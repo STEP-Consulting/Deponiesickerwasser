@@ -535,7 +535,7 @@ with c5:
 
 
 # =========================================================
-# 12. SIMULATIONSPARAMETER ERSTELLEN
+# 12. SIMULATIONSPARAMETER ERSTELLEN (vor der Simulation & dem SVG!)
 # =========================================================
 
 p_basis = sim.standard_parameter()
@@ -558,7 +558,6 @@ p_basis.update({
     "gak_preis_eur_kg": gak_preis,
 })
 
-
 # =========================================================
 # 13. SIMULATION FÜR DAS AUSGEWÄHLTE KONZEPT
 # =========================================================
@@ -576,9 +575,8 @@ except Exception as e:
     st.error(f"Fehler bei der Simulation: {e}")
     st.stop()
 
-
 # =========================================================
-# 14. PROZESSFLIESSBILD ANZEIGEN
+# 14. PROZESSFLIESSBILD ANZEIGEN (nutzt direkt `kenn` aus Schritt 13)
 # =========================================================
 
 st.subheader("🗺️ Anlagen-Prozessfließbild")
