@@ -302,10 +302,10 @@ def build_deponie_svg(konzept, kenn):
         parts.append(box(310, 70, 150, 70, "FCDI"))
 
         # Diluat
-        parts.append(line([(460, 90), (860, 90)])
-        parts.append(
-            text(620, 81, f"Diluat ({q_fcdi_dil:.1f} m³/h)")
-        )
+      import numpy as np
+parts = np.append(parts, line((460, 90), (860, 90)))
+parts = np.append(parts, text(620, 81, f"Diluat ({q_fcdi_dil:.1f} m³/h)"))
+
 
         # Konzentrat
         parts.append(
