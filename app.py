@@ -80,7 +80,6 @@ if not check_password():
 
 def fmt_de(wert, stellen=1):
     """Deutsche Zahlenformatierung."""
-
     if wert is None:
         return "–"
 
@@ -93,7 +92,6 @@ def fmt_de(wert, stellen=1):
         return "–"
 
     text = f"{wert:,.{stellen}f}"
-
     return (
         text
         .replace(",", "X")
@@ -104,11 +102,12 @@ def fmt_de(wert, stellen=1):
 
 def sichere_kennzahl(kenn, schluessel, standard=0.0):
     """Liest eine Kennzahl sicher aus dem Ergebnis-Dictionary."""
-
     try:
+        if not isinstance(kenn, dict):
+            return standard
         wert = float(kenn.get(schluessel, standard))
         return wert if np.isfinite(wert) else standard
-    except (TypeError, ValueError, AttributeError):
+    except (TypeError, ValueError):
         return standard
 
 
@@ -130,7 +129,6 @@ KONZEPT_LABELS = {
 # =========================================================
 
 def build_deponie_svg(konzept, kenn):
-
     parts = []
 
     q_feed = sichere_kennzahl(kenn, "q_feed")
@@ -147,22 +145,13 @@ def build_deponie_svg(konzept, kenn):
         )
 
     def line(points, arrow=False):
-        coords = " ".join(
-            f"{x},{y}" for x, y in points
-        )
-
+        coords = " ".join(f"{x},{y}" for x, y in points)
         marker = ' marker-end="url(#arrow)"' if arrow else ""
-
-        return (
-            f'<polyline points="{coords}" '
-            f'class="pipe"{marker}/>'
-        )
+        return f'<polyline points="{coords}" class="pipe"{marker}/>'
 
     def box(x, y, w, h, label, sub=None):
-
         sub_html = ""
-
-        if sub:
+        if sub is not None:
             sub_html = (
                 f'<text x="{x + w / 2}" '
                 f'y="{y + h / 2 + 18}" '
@@ -170,7 +159,7 @@ def build_deponie_svg(konzept, kenn):
                 f'{escape(str(sub))}</text>'
             )
 
-        y_main = y + h / 2 + (1 if sub else 5)
+        y_main = y + h / 2 + (1 if sub is not None else 5)
 
         return f"""
         <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5"/>
@@ -182,10 +171,7 @@ def build_deponie_svg(konzept, kenn):
         """
 
     def junction(x, y):
-        return (
-            f'<circle cx="{x}" cy="{y}" '
-            f'r="3.5" class="junction"/>'
-        )
+        return f'<circle cx="{x}" cy="{y}" r="3.5" class="junction"/>'
 
     parts.append("""
     <svg xmlns="http://www.w3.org/2000/svg"
@@ -257,207 +243,127 @@ def build_deponie_svg(konzept, kenn):
     # -----------------------------------------------------
     # Zulauf
     # -----------------------------------------------------
-
     parts.append(text(15, 92, "Deponie-", anchor="start"))
     parts.append(text(15, 109, "sickerwasser", anchor="start"))
-    parts.append(
-        text(15, 127, f"Q = {q_feed:.1f} m³/h", "label", "start")
-    )
+    parts.append(text(15, 127, f"Q = {q_feed:.1f} m³/h", "label", "start"))
 
     # -----------------------------------------------------
     # Konzept 1: ADS
     # -----------------------------------------------------
-
     if konzept == "ads":
-
-        parts.append(
-            text(435, 22, "Direkte Adsorption (GAK / AK)", "subtitle")
-        )
-
+        parts.append(text(435, 55, "Direkte Adsorption (GAK / AK)", "subtitle"))
         parts.append(line([(115, 105), (360, 105)], True))
-
-        parts.append(
-            box(360, 70, 150, 70, "ADS / GAK",
-                f"Q = {q_ads:.1f} m³/h")
-        )
-
+        parts.append(box(360, 70, 150, 70, "ADS / GAK", f"Q = {q_ads:.1f} m³/h"))
         parts.append(line([(510, 105), (790, 105)], True))
 
         parts.append(text(805, 98, "Behandeltes", anchor="start"))
         parts.append(text(805, 115, "Wasser", anchor="start"))
-        parts.append(
-            text(805, 132, f"Q = {q_prod:.1f} m³/h", "label", "start")
-        )
+        parts.append(text(805, 132, f"Q = {q_prod:.1f} m³/h", "label", "start"))
 
     # -----------------------------------------------------
     # Konzept 2: FCDI + ADS
     # -----------------------------------------------------
-
     elif konzept == "fcdi_ads":
-
-        parts.append(text(385, 22, "FCDI", "subtitle"))
-        parts.append(text(715, 22, "Konzentrat-ADS", "subtitle"))
+        parts.append(text(385, 55, "FCDI", "subtitle"))
+        parts.append(text(715, 160, "Konzentrat-ADS", "subtitle"))
 
         parts.append(line([(115, 105), (310, 105)], True))
         parts.append(box(310, 70, 150, 70, "FCDI"))
 
-       
         # Diluat
-        parts.append(
-            line([(460, 90), (860, 90)])
-        )
-
-        parts.append(
-            text(620, 81, f"Diluat ({q_fcdi_dil:.1f} m³/h)")
-        )
+        parts.append(line([(460, 90), (860, 90)], True))
+        parts.append(text(620, 81, f"Diluat ({q_fcdi_dil:.1f} m³/h)"))
 
         # Konzentrat
         parts.append(
-            line(
-                [(460, 125), (535, 125), (535, 210), (640, 210)],
-                True,
-            )
+            line([(460, 125), (535, 125), (535, 210), (640, 210)], True)
         )
-
         parts.append(
-            text(545, 200, f"Konz. ({q_fcdi_konz:.1f} m³/h)",
-                 "label", "start")
+            text(545, 200, f"Konz. ({q_fcdi_konz:.1f} m³/h)", "label", "start")
         )
 
-        parts.append(
-            box(640, 175, 150, 70, "ADS / GAK",
-                f"Q = {q_ads:.1f} m³/h")
-        )
+        parts.append(box(640, 175, 150, 70, "ADS / GAK", f"Q = {q_ads:.1f} m³/h"))
 
-        parts.append(
-            line([(790, 210), (860, 210), (860, 90)], True)
-        )
-
+        parts.append(line([(790, 210), (860, 210), (860, 90)], True))
         parts.append(junction(860, 90))
         parts.append(line([(860, 90), (940, 90)], True))
 
         parts.append(text(955, 84, "Gesamtprodukt", anchor="start"))
-        parts.append(
-            text(955, 102, f"Q = {q_prod:.1f} m³/h",
-                 "label", "start")
-        )
+        parts.append(text(955, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
 
     # -----------------------------------------------------
     # Konzept 3: NF + ADS
     # -----------------------------------------------------
-
     elif konzept == "nf_ads":
-
         q_nf_konz = max(0.0, q_feed - q_nf_perm)
 
-        parts.append(text(385, 22, "Nanofiltration", "subtitle"))
+        parts.append(text(385, 55, "Nanofiltration", "subtitle"))
         parts.append(text(715, 162, "Konzentrat-ADS", "subtitle"))
 
         parts.append(line([(115, 105), (310, 105)], True))
         parts.append(box(310, 70, 150, 70, "NF", "Modul B"))
 
         # Permeat
-        parts.append(line([(460, 90), (860, 90)])
-        parts.append(
-            text(620, 81, f"Permeat ({q_nf_perm:.1f} m³/h)")
-        )
+        parts.append(line([(460, 90), (860, 90)], True))
+        parts.append(text(620, 81, f"Permeat ({q_nf_perm:.1f} m³/h)"))
 
         # Konzentrat
         parts.append(
-            line(
-                [(460, 125), (535, 125), (535, 210), (640, 210)],
-                True,
-            )
+            line([(460, 125), (535, 125), (535, 210), (640, 210)], True)
         )
-
         parts.append(
-            text(545, 200, f"Konz. ({q_nf_konz:.1f} m³/h)",
-                 "label", "start")
+            text(545, 200, f"Konz. ({q_nf_konz:.1f} m³/h)", "label", "start")
         )
 
-        parts.append(
-            box(640, 175, 150, 70, "ADS / GAK",
-                f"Q = {q_ads:.1f} m³/h")
-        )
+        parts.append(box(640, 175, 150, 70, "ADS / GAK", f"Q = {q_ads:.1f} m³/h"))
 
-        parts.append(
-            line([(790, 210), (860, 210), (860, 90)], True)
-        )
-
+        parts.append(line([(790, 210), (860, 210), (860, 90)], True))
         parts.append(junction(860, 90))
         parts.append(line([(860, 90), (940, 90)], True))
 
         parts.append(text(955, 84, "Gesamtprodukt", anchor="start"))
-        parts.append(
-            text(955, 102, f"Q = {q_prod:.1f} m³/h",
-                 "label", "start")
-        )
+        parts.append(text(955, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
 
     # -----------------------------------------------------
     # Konzept 4: NF + FCDI
     # -----------------------------------------------------
-
     elif konzept == "nf_fcdi":
-
-        parts.append(text(325, 22, "Nanofiltration", "subtitle"))
-        parts.append(
-            text(625, 162, "FCDI (Konz.-Aufarbeitung)", "subtitle")
-        )
+        parts.append(text(325, 55, "Nanofiltration", "subtitle"))
+        parts.append(text(625, 162, "FCDI (Konz.-Aufarbeitung)", "subtitle"))
 
         parts.append(line([(115, 105), (250, 105)], True))
         parts.append(box(250, 70, 150, 70, "NF", "Modul B"))
 
         # NF-Permeat
-        parts.append(line([(400, 90), (850, 90)])
-        parts.append(
-            text(590, 81, f"NF-Permeat ({q_nf_perm:.1f} m³/h)")
-        )
+        parts.append(line([(400, 90), (850, 90)], True))
+        parts.append(text(590, 81, f"NF-Permeat ({q_nf_perm:.1f} m³/h)"))
 
         # NF-Konzentrat
         parts.append(
-            line(
-                [(400, 125), (465, 125), (465, 210), (550, 210)],
-                True,
-            )
+            line([(400, 125), (465, 125), (465, 210), (550, 210)], True)
         )
-
         parts.append(box(550, 175, 150, 70, "FCDI"))
 
         # FCDI-Diluat
-        parts.append(
-            line([(700, 200), (850, 200), (850, 90)], True)
-        )
-
+        parts.append(line([(700, 200), (850, 200), (850, 90)], True))
         parts.append(junction(850, 90))
-
-        parts.append(
-            text(775, 191, f"Diluat ({q_fcdi_dil:.1f} m³/h)")
-        )
+        parts.append(text(775, 191, f"Diluat ({q_fcdi_dil:.1f} m³/h)"))
 
         # FCDI-Konzentrat
         parts.append(line([(700, 225), (850, 225)], True))
-
         parts.append(
-            text(865, 229,
-                 f"FCDI-Konzentrat ({q_fcdi_konz:.1f} m³/h)",
-                 "label", "start")
+            text(865, 229, f"FCDI-Konzentrat ({q_fcdi_konz:.1f} m³/h)", "label", "start")
         )
 
         parts.append(line([(850, 90), (930, 90)], True))
-
         parts.append(text(945, 84, "Gesamtprodukt", anchor="start"))
-        parts.append(
-            text(945, 102, f"Q = {q_prod:.1f} m³/h",
-                 "label", "start")
-        )
+        parts.append(text(945, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
 
     # -----------------------------------------------------
     # Konzept 5: NF + FCDI + ADS
     # -----------------------------------------------------
-
     elif konzept == "nf_fcdi_ads":
-
-        parts.append(text(285, 22, "Nanofiltration", "subtitle"))
+        parts.append(text(285, 55, "Nanofiltration", "subtitle"))
         parts.append(text(565, 162, "FCDI", "subtitle"))
         parts.append(text(835, 162, "ADS / GAK", "subtitle"))
 
@@ -465,61 +371,36 @@ def build_deponie_svg(konzept, kenn):
         parts.append(box(210, 70, 150, 70, "NF", "Modul B"))
 
         # NF-Permeat
-        parts.append(line([(360, 90), (1010, 90)])
-        parts.append(
-            text(540, 81, f"NF-Permeat ({q_nf_perm:.1f} m³/h)")
-        )
+        parts.append(line([(360, 90), (1010, 90)], True))
+        parts.append(text(540, 81, f"NF-Permeat ({q_nf_perm:.1f} m³/h)"))
 
         # NF-Konzentrat zur FCDI
         parts.append(
-            line(
-                [(360, 125), (420, 125), (420, 210), (490, 210)],
-                True,
-            )
+            line([(360, 125), (420, 125), (420, 210), (490, 210)], True)
         )
-
         parts.append(box(490, 175, 150, 70, "FCDI"))
 
         # FCDI-Diluat
-        parts.append(
-            line([(640, 195), (710, 195), (710, 90)], True)
-        )
-
+        parts.append(line([(640, 195), (710, 195), (710, 90)], True))
         parts.append(junction(710, 90))
-
-        parts.append(
-            text(675, 186, f"Diluat ({q_fcdi_dil:.1f} m³/h)")
-        )
+        parts.append(text(675, 186, f"Diluat ({q_fcdi_dil:.1f} m³/h)"))
 
         # FCDI-Konzentrat zur ADS
         parts.append(line([(640, 225), (760, 225)], True))
-
-        parts.append(
-            box(760, 175, 150, 70, "ADS / GAK",
-                f"Q = {q_ads:.1f} m³/h")
-        )
+        parts.append(box(760, 175, 150, 70, "ADS / GAK", f"Q = {q_ads:.1f} m³/h"))
 
         # ADS-Ablauf
-        parts.append(
-            line([(910, 210), (1010, 210), (1010, 90)], True)
-        )
-
+        parts.append(line([(910, 210), (1010, 210), (1010, 90)], True))
         parts.append(junction(1010, 90))
         parts.append(line([(1010, 90), (1075, 90)], True))
 
         parts.append(text(1090, 84, "Gesamtprodukt", anchor="start"))
-        parts.append(
-            text(1090, 102, f"Q = {q_prod:.1f} m³/h",
-                 "label", "start")
-        )
+        parts.append(text(1090, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
 
     else:
-        parts.append(
-            text(640, 150, "Unbekanntes Verfahrenskonzept")
-        )
+        parts.append(text(640, 150, "Unbekanntes Verfahrenskonzept"))
 
     parts.append("</svg>")
-
     return "".join(parts)
 
 
@@ -527,12 +408,9 @@ def build_deponie_svg(konzept, kenn):
 # 6. TITEL UND BEDIENUNG
 # =========================================================
 
-st.title(
-    "♻️ Behandlung von Deponiesickerwasser: NF, FCDI & Adsorption"
-)
+st.title("♻️ Behandlung von Deponiesickerwasser: NF, FCDI & Adsorption")
 
 with st.expander("💡 Bedienung & Modellübersicht", expanded=False):
-
     st.markdown("""
     Übertragenes Simulationsmodell für Deponiesickerwasser auf Basis
     der Excel-Auswertungen.
@@ -574,31 +452,11 @@ konzept = st.sidebar.radio(
 # =========================================================
 
 with st.sidebar.expander("🔀 Mengenströme & Energie", expanded=True):
-
-    q_feed = st.slider(
-        "Zulaufvolumenstrom Q_Feed (m³/h)",
-        1.0, 100.0, 10.0, 1.0,
-    )
-
-    nf_ausbeute = st.slider(
-        "NF-Ausbeute Y_NF",
-        0.20, 0.90, 0.50, 0.05,
-    )
-
-    fcdi_ausbeute = st.slider(
-        "FCDI-Ausbeute Y_FCDI",
-        0.20, 0.90, 0.50, 0.05,
-    )
-
-    nf_sec = st.number_input(
-        "Spez. Energie NF (kWh/m³ Permeat)",
-        0.0, 10.0, 0.4074, 0.05,
-    )
-
-    fcdi_sec = st.number_input(
-        "Spez. Energie FCDI (kWh/m³ Diluat)",
-        0.0, 20.0, 2.542, 0.1,
-    )
+    q_feed = st.slider("Zulaufvolumenstrom Q_Feed (m³/h)", 1.0, 100.0, 10.0, 1.0)
+    nf_ausbeute = st.slider("NF-Ausbeute Y_NF", 0.20, 0.90, 0.50, 0.05)
+    fcdi_ausbeute = st.slider("FCDI-Ausbeute Y_FCDI", 0.20, 0.90, 0.50, 0.05)
+    nf_sec = st.number_input("Spez. Energie NF (kWh/m³ Permeat)", 0.0, 10.0, 0.4074, 0.05)
+    fcdi_sec = st.number_input("Spez. Energie FCDI (kWh/m³ Diluat)", 0.0, 20.0, 2.542, 0.1)
 
 
 # =========================================================
@@ -606,41 +464,13 @@ with st.sidebar.expander("🔀 Mengenströme & Energie", expanded=True):
 # =========================================================
 
 with st.sidebar.expander("🧪 Rückhalte & Aktivkohle (ADS)", expanded=False):
-
-    nf_ret_pfas20 = st.slider(
-        "NF-Rückhalt PFAS-20 (%)",
-        0.0, 100.0, 99.94, 0.05,
-    )
-
-    nf_ret_csb = st.slider(
-        "NF-Rückhalt CSB (%)",
-        0.0, 100.0, 96.80, 0.5,
-    )
-
-    fcdi_ret_pfas20 = st.slider(
-        "FCDI-Rückhalt PFAS-20 (%)",
-        0.0, 100.0, 92.27, 0.5,
-    )
-
-    fcdi_ret_csb = st.slider(
-        "FCDI-Rückhalt CSB (%)",
-        0.0, 100.0, 9.47, 0.5,
-    )
-
-    ads_ret_pfas20 = st.slider(
-        "ADS-Rückhalt PFAS-20 (%)",
-        0.0, 100.0, 96.89, 0.5,
-    )
-
-    ads_ret_csb = st.slider(
-        "ADS-Rückhalt CSB (%)",
-        0.0, 100.0, 50.0, 5.0,
-    )
-
-    csb_qe = st.number_input(
-        "CSB-Beladung Q_e (mg/g)",
-        10.0, 1000.0, 345.0, 10.0,
-    )
+    nf_ret_pfas20 = st.slider("NF-Rückhalt PFAS-20 (%)", 0.0, 100.0, 99.94, 0.05)
+    nf_ret_csb = st.slider("NF-Rückhalt CSB (%)", 0.0, 100.0, 96.80, 0.5)
+    fcdi_ret_pfas20 = st.slider("FCDI-Rückhalt PFAS-20 (%)", 0.0, 100.0, 92.27, 0.5)
+    fcdi_ret_csb = st.slider("FCDI-Rückhalt CSB (%)", 0.0, 100.0, 9.47, 0.5)
+    ads_ret_pfas20 = st.slider("ADS-Rückhalt PFAS-20 (%)", 0.0, 100.0, 96.89, 0.5)
+    ads_ret_csb = st.slider("ADS-Rückhalt CSB (%)", 0.0, 100.0, 50.0, 5.0)
+    csb_qe = st.number_input("CSB-Beladung Q_e (mg/g)", 10.0, 1000.0, 345.0, 10.0)
 
 
 # =========================================================
@@ -648,16 +478,8 @@ with st.sidebar.expander("🧪 Rückhalte & Aktivkohle (ADS)", expanded=False):
 # =========================================================
 
 with st.sidebar.expander("💶 Kostenannahmen", expanded=False):
-
-    strompreis = st.number_input(
-        "Strompreis (€/kWh)",
-        0.05, 1.00, 0.18, 0.01,
-    )
-
-    gak_preis = st.number_input(
-        "GAK-/AK-Preis (€/kg)",
-        0.20, 15.00, 2.00, 0.10,
-    )
+    strompreis = st.number_input("Strompreis (€/kWh)", 0.05, 1.00, 0.18, 0.01)
+    gak_preis = st.number_input("GAK-/AK-Preis (€/kg)", 0.20, 15.00, 2.00, 0.10)
 
 
 # =========================================================
@@ -675,7 +497,7 @@ with c1:
     st.session_state.dep_feed["pfas_20"] = st.number_input(
         "PFAS-20 (ng/L)",
         min_value=0.0,
-        value=float(st.session_state.dep_feed["pfas_20"]),
+        value=float(st.session_state.dep_feed.get("pfas_20", 0.0)),
         step=500.0,
     )
 
@@ -683,7 +505,7 @@ with c2:
     st.session_state.dep_feed["pfas_4"] = st.number_input(
         "PFAS-4 (ng/L)",
         min_value=0.0,
-        value=float(st.session_state.dep_feed["pfas_4"]),
+        value=float(st.session_state.dep_feed.get("pfas_4", 0.0)),
         step=100.0,
     )
 
@@ -691,7 +513,7 @@ with c3:
     st.session_state.dep_feed["pfas_kurz"] = st.number_input(
         "PFAS kurzk. (ng/L)",
         min_value=0.0,
-        value=float(st.session_state.dep_feed["pfas_kurz"]),
+        value=float(st.session_state.dep_feed.get("pfas_kurz", 0.0)),
         step=500.0,
     )
 
@@ -699,7 +521,7 @@ with c4:
     st.session_state.dep_feed["pfas_lang"] = st.number_input(
         "PFAS langk. (ng/L)",
         min_value=0.0,
-        value=float(st.session_state.dep_feed["pfas_lang"]),
+        value=float(st.session_state.dep_feed.get("pfas_lang", 0.0)),
         step=100.0,
     )
 
@@ -707,7 +529,7 @@ with c5:
     st.session_state.dep_feed["csb"] = st.number_input(
         "CSB (mg/L)",
         min_value=0.0,
-        value=float(st.session_state.dep_feed["csb"]),
+        value=float(st.session_state.dep_feed.get("csb", 0.0)),
         step=25.0,
     )
 
@@ -719,31 +541,21 @@ with c5:
 p_basis = sim.standard_parameter()
 
 p_basis.update({
-
     "q_feed": q_feed,
-
     "feed": dict(st.session_state.dep_feed),
-
     "nf_ausbeute": nf_ausbeute,
     "fcdi_ausbeute": fcdi_ausbeute,
-
     "nf_sec_kwh_m3_perm": nf_sec,
     "fcdi_sec_kwh_m3_dil": fcdi_sec,
-
     "nf_ret_pfas20": nf_ret_pfas20,
     "nf_ret_csb": nf_ret_csb,
-
     "fcdi_ret_pfas20": fcdi_ret_pfas20,
     "fcdi_ret_csb": fcdi_ret_csb,
-
     "ads_ret_pfas20": ads_ret_pfas20,
     "ads_ret_csb": ads_ret_csb,
-
     "csb_qe_mg_g": csb_qe,
-
     "strompreis_eur_kwh": strompreis,
     "gak_preis_eur_kg": gak_preis,
-
 })
 
 
@@ -758,10 +570,8 @@ p_ein = {
 
 try:
     out = sim.simuliere(p_ein)
-
     df_res = out["df"]
     kenn = out["kenn"]
-
 except Exception as e:
     st.error(f"Fehler bei der Simulation: {e}")
     st.stop()
@@ -820,10 +630,7 @@ tab_ein, tab_vgl, tab_ads = st.tabs([
 # =========================================================
 
 with tab_ein:
-
-    st.subheader(
-        f"🎯 Zielwerte & Kennzahlen: {KONZEPT_LABELS[konzept]}"
-    )
+    st.subheader(f"🎯 Zielwerte & Kennzahlen: {KONZEPT_LABELS[konzept]}")
 
     m1, m2, m3, m4, m5 = st.columns(5)
 
@@ -864,37 +671,63 @@ with tab_ein:
 
     st.subheader("Stoffbilanz und Simulationsergebnisse")
 
-    st.dataframe(
-        df_res.round(2),
-        use_container_width=True,
-        hide_index=True,
-    )
+    if isinstance(df_res, pd.DataFrame) and not df_res.empty:
+        num_cols = df_res.select_dtypes(include=[np.number]).columns
+        df_anzeige = df_res.copy()
+        df_anzeige[num_cols] = df_anzeige[num_cols].round(2)
+
+        st.dataframe(
+            df_anzeige,
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        df_res = pd.DataFrame()
+        st.info("Keine tabellarischen Simulationsergebnisse vorhanden.")
 
     # -----------------------------------------------------
     # Konzentrationsdiagramm
     # -----------------------------------------------------
-
     st.subheader("Konzentrationsvergleich")
 
-    pfas_df = df_res[df_res["Einheit"] == "ng/L"].copy()
+    erforderliche_spalten = {"Einheit", "Parameter", "Feed", "Endwasser"}
+    if not df_res.empty and erforderliche_spalten.issubset(df_res.columns):
+        pfas_df = df_res[df_res["Einheit"] == "ng/L"].copy()
+    else:
+        pfas_df = pd.DataFrame()
 
     if not pfas_df.empty:
+        # Log-Skala mag keine 0-Werte; daher Mindestwert > 0 für Darstellung setzen
+        feed_plot = np.clip(
+            pd.to_numeric(pfas_df["Feed"], errors="coerce").fillna(0.0),
+            1e-2,
+            None,
+        )
+        end_plot = np.clip(
+            pd.to_numeric(pfas_df["Endwasser"], errors="coerce").fillna(0.0),
+            1e-2,
+            None,
+        )
 
         fig = go.Figure()
 
         fig.add_trace(
             go.Bar(
                 x=pfas_df["Parameter"],
-                y=pfas_df["Feed"],
+                y=feed_plot,
                 name="Feed",
+                customdata=pfas_df["Feed"],
+                hovertemplate="%{x}<br>Feed: %{customdata:.2f} ng/L<extra></extra>",
             )
         )
 
         fig.add_trace(
             go.Bar(
                 x=pfas_df["Parameter"],
-                y=pfas_df["Endwasser"],
+                y=end_plot,
                 name="Endwasser",
+                customdata=pfas_df["Endwasser"],
+                hovertemplate="%{x}<br>Endwasser: %{customdata:.2f} ng/L<extra></extra>",
             )
         )
 
@@ -911,26 +744,25 @@ with tab_ein:
             fig,
             use_container_width=True,
         )
-
     else:
         st.info("Keine PFAS-Daten für das Diagramm vorhanden.")
 
     # -----------------------------------------------------
     # CSV-Export
     # -----------------------------------------------------
+    if not df_res.empty:
+        csv = df_res.to_csv(
+            index=False,
+            sep=";",
+            decimal=",",
+        ).encode("utf-8-sig")
 
-    csv = df_res.to_csv(
-        index=False,
-        sep=";",
-        decimal=",",
-    ).encode("utf-8-sig")
-
-    st.download_button(
-        "Ergebnisse als CSV herunterladen",
-        data=csv,
-        file_name="deponie_simulation.csv",
-        mime="text/csv",
-    )
+        st.download_button(
+            "Ergebnisse als CSV herunterladen",
+            data=csv,
+            file_name="deponie_simulation.csv",
+            mime="text/csv",
+        )
 
 
 # =========================================================
@@ -938,60 +770,33 @@ with tab_ein:
 # =========================================================
 
 with tab_vgl:
-
     st.subheader("⚖️ Vergleich aller fünf Verfahrenskonzepte")
 
     vgl_rows = []
 
     for key, title in KONZEPT_LABELS.items():
-
         p_k = {
             **p_basis,
             "konzept": key,
         }
 
         try:
-
             k_res = sim.simuliere(p_k)["kenn"]
 
             vgl_rows.append({
-
                 "Konzept": title,
-
-                "PFAS-20 [ng/L]": round(
-                    sichere_kennzahl(k_res, "pfas20_end"), 1
-                ),
-
-                "PFAS-4 [ng/L]": round(
-                    sichere_kennzahl(k_res, "pfas4_end"), 1
-                ),
-
-                "CSB [mg/L]": round(
-                    sichere_kennzahl(k_res, "csb_end"), 1
-                ),
-
-                "Energie [kWh/m³]": round(
-                    sichere_kennzahl(k_res, "spez_energie_kwh_m3"), 3
-                ),
-
-                "AK-Verbrauch [t/a]": round(
-                    sichere_kennzahl(k_res, "ak_gesamt_t_a"), 1
-                ),
-
-                "Kosten [€/m³]": round(
-                    sichere_kennzahl(k_res, "kosten_gesamt_m3"), 2
-                ),
-
+                "PFAS-20 [ng/L]": round(sichere_kennzahl(k_res, "pfas20_end"), 1),
+                "PFAS-4 [ng/L]": round(sichere_kennzahl(k_res, "pfas4_end"), 1),
+                "CSB [mg/L]": round(sichere_kennzahl(k_res, "csb_end"), 1),
+                "Energie [kWh/m³]": round(sichere_kennzahl(k_res, "spez_energie_kwh_m3"), 3),
+                "AK-Verbrauch [t/a]": round(sichere_kennzahl(k_res, "ak_gesamt_t_a"), 1),
+                "Kosten [€/m³]": round(sichere_kennzahl(k_res, "kosten_gesamt_m3"), 2),
             })
 
         except Exception as e:
-
-            st.warning(
-                f"Das Konzept {title} konnte nicht berechnet werden: {e}"
-            )
+            st.warning(f"Das Konzept {title} konnte nicht berechnet werden: {e}")
 
     if vgl_rows:
-
         df_vgl = pd.DataFrame(vgl_rows)
 
         st.dataframe(
@@ -1017,7 +822,6 @@ with tab_vgl:
 # =========================================================
 
 with tab_ads:
-
     st.subheader("📉 Freundlich-Adsorptionsmodell (PFAS)")
 
     ce_wert = st.slider(
@@ -1029,20 +833,23 @@ with tab_ads:
     )
 
     try:
-
         df_freundlich = sim.berechne_freundlich_tabelle(ce_wert)
 
-        st.dataframe(
-            df_freundlich.round(2),
-            use_container_width=True,
-            hide_index=True,
-        )
+        if isinstance(df_freundlich, pd.DataFrame) and not df_freundlich.empty:
+            num_cols_f = df_freundlich.select_dtypes(include=[np.number]).columns
+            df_f_anzeige = df_freundlich.copy()
+            df_f_anzeige[num_cols_f] = df_f_anzeige[num_cols_f].round(2)
+
+            st.dataframe(
+                df_f_anzeige,
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.info("Keine Daten für die Freundlich-Isothermen vorhanden.")
 
     except Exception as e:
-
-        st.error(
-            f"Fehler bei der Berechnung der Freundlich-Isothermen: {e}"
-        )
+        st.error(f"Fehler bei der Berechnung der Freundlich-Isothermen: {e}")
 
 
 # =========================================================
