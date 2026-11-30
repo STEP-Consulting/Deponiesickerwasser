@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-import deponie_simulation as sim
+import simulation as sim
 
 st.set_page_config(
     page_title="Deponiesickerwasser-Simulation: NF, FCDI & ADS",
