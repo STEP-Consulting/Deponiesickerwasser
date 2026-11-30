@@ -67,6 +67,198 @@ with st.expander("💡 Bedienung & Modellübersicht", expanded=False):
       *Konzeptvergleich* stellt alle fünf Konzepte nebeneinander.
     """)
 
+from html import escape
+import streamlit.components.v1 as components
+
+# =========================================================
+# PROZESSFLIEßBILD (SVG, schwarz-weiß, dynamisch je Konzept)
+# =========================================================
+
+st.subheader("🗺️ Anlagen-Prozessfließbild")
+
+
+def build_deponie_svg(konzept, kenn):
+    parts = []
+
+    def text(x, y, label, cls="label", anchor="middle"):
+        return f'<text x="{x}" y="{y}" class="{cls}" text-anchor="{anchor}">{escape(label)}</text>'
+
+    def line(points, arrow=False, cls="pipe"):
+        coords = " ".join(f"{x},{y}" for x, y in points)
+        marker = ' marker-end="url(#arrow)"' if arrow else ""
+        return f'<polyline points="{coords}" class="{cls}"{marker}/>'
+
+    def box(x, y, w, h, label, sub=None):
+        sub_html = (
+            f'<text x="{x + w / 2}" y="{y + h / 2 + 18}" class="subtitle" text-anchor="middle">{escape(sub)}</text>'
+            if sub else ""
+        )
+        y_main = y + h / 2 + (1 if sub else 5)
+        return f"""
+        <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5"/>
+        <text x="{x + w / 2}" y="{y_main}" class="box-label" text-anchor="middle">{escape(label)}</text>
+        {sub_html}
+        """
+
+    def junction(x, y):
+        return f'<circle cx="{x}" cy="{y}" r="3.5" class="junction"/>'
+
+    parts.append("""
+    <svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1280 310" preserveAspectRatio="xMidYMid meet" role="img">
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M0,0 L8,4 L0,8 Z" class="arrowhead"/>
+        </marker>
+      </defs>
+      <style>
+        text { font-family: Arial, sans-serif; font-size: 13px; fill: #000; }
+        .subtitle { font-size: 11px; fill: #444; }
+        .box-label { font-size: 14px; font-weight: bold; }
+        .label { font-size: 11px; fill: #222; }
+        .pipe { fill: none; stroke: #000; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .arrowhead { fill: #000; stroke: none; }
+        rect { fill: #fff; stroke: #000; stroke-width: 1.8; }
+        .junction { fill: #000; stroke: none; }
+      </style>
+    """)
+
+    q_feed = kenn["q_feed"]
+    q_prod = kenn["q_prod"]
+
+    # Zulauf links
+    parts.append(text(15, 92, "Deponie-", anchor="start"))
+    parts.append(text(15, 109, "sickerwasser", anchor="start"))
+    parts.append(text(15, 127, f"Q = {q_feed:.1f} m³/h", "label", "start"))
+
+    if konzept == "ads":
+        parts.append(text(435, 22, "Direkte Adsorption (GAK / AK)", "subtitle"))
+        parts.append(line([(115, 105), (360, 105)], arrow=True))
+        parts.append(box(360, 70, 150, 70, "ADS / GAK", f"Q = {kenn['q_ads']:.1f} m³/h"))
+        parts.append(line([(510, 105), (790, 105)], arrow=True))
+        parts.append(text(805, 98, "Behandeltes", anchor="start"))
+        parts.append(text(805, 115, "Wasser", anchor="start"))
+        parts.append(text(805, 132, f"Q = {q_prod:.1f} m³/h", "label", "start"))
+
+    elif konzept == "fcdi_ads":
+        parts.append(text(385, 22, "FCDI", "subtitle"))
+        parts.append(text(715, 22, "Konzentrat-ADS", "subtitle"))
+        parts.append(line([(115, 105), (310, 105)], arrow=True))
+        parts.append(box(310, 70, 150, 70, "FCDI"))
+
+        # Diluat oben rechts zum Mischpunkt
+        parts.append(line([(460, 90), (860, 90)], arrow=False))
+        parts.append(text(620, 81, f"Diluat ({kenn['q_fcdi_dil']:.1f} m³/h)", "label"))
+
+        # Konzentrat unten in ADS
+        parts.append(line([(460, 125), (535, 125), (535, 210), (640, 210)], arrow=True))
+        parts.append(text(545, 200, f"Konz. ({kenn['q_fcdi_konz']:.1f} m³/h)", "label", "start"))
+        parts.append(box(640, 175, 150, 70, "ADS / GAK", f"Q = {kenn['q_ads']:.1f} m³/h"))
+        parts.append(line([(790, 210), (860, 210), (860, 90)], arrow=True))
+        parts.append(junction(860, 90))
+
+        # Gesamtprodukt
+        parts.append(line([(860, 90), (940, 90)], arrow=True))
+        parts.append(text(955, 84, "Gesamtprodukt", anchor="start"))
+        parts.append(text(955, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
+
+    elif konzept == "nf_ads":
+        parts.append(text(385, 22, "Nanofiltration", "subtitle"))
+        parts.append(text(715, 162, "Konzentrat-ADS", "subtitle"))
+        parts.append(line([(115, 105), (310, 105)], arrow=True))
+        parts.append(box(310, 70, 150, 70, "NF", "Modul B"))
+
+        # Permeat oben
+        parts.append(line([(460, 90), (860, 90)], arrow=False))
+        parts.append(text(620, 81, f"Permeat ({kenn['q_nf_perm']:.1f} m³/h)", "label"))
+
+        # Konzentrat unten in ADS
+        parts.append(line([(460, 125), (535, 125), (535, 210), (640, 210)], arrow=True))
+        parts.append(text(545, 200, f"Konz. ({kenn['q_fcdi_konz'] if kenn['q_fcdi_konz']>0 else (q_feed - kenn['q_nf_perm']):.1f} m³/h)", "label", "start"))
+        parts.append(box(640, 175, 150, 70, "ADS / GAK", f"Q = {kenn['q_ads']:.1f} m³/h"))
+        parts.append(line([(790, 210), (860, 210), (860, 90)], arrow=True))
+        parts.append(junction(860, 90))
+
+        # Gesamtprodukt
+        parts.append(line([(860, 90), (940, 90)], arrow=True))
+        parts.append(text(955, 84, "Gesamtprodukt", anchor="start"))
+        parts.append(text(955, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
+
+    elif konzept == "nf_fcdi":
+        parts.append(text(325, 22, "Nanofiltration", "subtitle"))
+        parts.append(text(625, 162, "FCDI (Konz.-Aufarbeitung)", "subtitle"))
+        parts.append(line([(115, 105), (250, 105)], arrow=True))
+        parts.append(box(250, 70, 150, 70, "NF", "Modul B"))
+
+        # NF Permeat oben
+        parts.append(line([(400, 90), (850, 90)], arrow=False))
+        parts.append(text(590, 81, f"NF-Permeat ({kenn['q_nf_perm']:.1f} m³/h)", "label"))
+
+        # NF Konzentrat in FCDI
+        parts.append(line([(400, 125), (465, 125), (465, 210), (550, 210)], arrow=True))
+        parts.append(box(550, 175, 150, 70, "FCDI"))
+
+        # FCDI Diluat zurück zum Mischpunkt
+        parts.append(line([(700, 200), (850, 200), (850, 90)], arrow=True))
+        parts.append(junction(850, 90))
+        parts.append(text(775, 191, f"Diluat ({kenn['q_fcdi_dil']:.1f} m³/h)", "label"))
+
+        # FCDI Konzentrat-Abzug
+        parts.append(line([(700, 225), (850, 225)], arrow=True))
+        parts.append(text(865, 229, f"FCDI-Konzentrat ({kenn['q_fcdi_konz']:.1f} m³/h)", "label", "start"))
+
+        # Gesamtprodukt
+        parts.append(line([(850, 90), (930, 90)], arrow=True))
+        parts.append(text(945, 84, "Gesamtprodukt", anchor="start"))
+        parts.append(text(945, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
+
+    elif konzept == "nf_fcdi_ads":
+        parts.append(text(285, 22, "Nanofiltration", "subtitle"))
+        parts.append(text(565, 162, "FCDI", "subtitle"))
+        parts.append(text(835, 162, "ADS / GAK", "subtitle"))
+
+        parts.append(line([(115, 105), (210, 105)], arrow=True))
+        parts.append(box(210, 70, 150, 70, "NF", "Modul B"))
+
+        # NF Permeat oben durch
+        parts.append(line([(360, 90), (1010, 90)], arrow=False))
+        parts.append(text(540, 81, f"NF-Permeat ({kenn['q_nf_perm']:.1f} m³/h)", "label"))
+
+        # NF Konzentrat -> FCDI
+        parts.append(line([(360, 125), (420, 125), (420, 210), (490, 210)], arrow=True))
+        parts.append(box(490, 175, 150, 70, "FCDI"))
+
+        # FCDI Diluat -> oben
+        parts.append(line([(640, 195), (710, 195), (710, 90)], arrow=True))
+        parts.append(junction(710, 90))
+        parts.append(text(675, 186, f"Diluat ({kenn['q_fcdi_dil']:.1f})", "label"))
+
+        # FCDI Konzentrat -> ADS
+        parts.append(line([(640, 225), (760, 225)], arrow=True))
+        parts.append(box(760, 175, 150, 70, "ADS / GAK", f"Q = {kenn['q_ads']:.1f} m³/h"))
+
+        # ADS Ablauf -> oben
+        parts.append(line([(910, 210), (1010, 210), (1010, 90)], arrow=True))
+        parts.append(junction(1010, 90))
+
+        # Gesamtprodukt
+        parts.append(line([(1010, 90), (1075, 90)], arrow=True))
+        parts.append(text(1090, 84, "Gesamtprodukt", anchor="start"))
+        parts.append(text(1090, 102, f"Q = {q_prod:.1f} m³/h", "label", "start"))
+
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+_kenn_svg = sim.simuliere({**p_basis, "konzept": konzept})["kenn"]
+svg_deponie = build_deponie_svg(konzept, _kenn_svg)
+html_deponie = f"""
+<div style="background: #ffffff; padding: 16px; border-radius: 8px; border: 1px solid #000000; width: 100%; box-sizing: border-box; overflow-x: auto;">
+    <div style="min-width: 820px; max-width: 1280px; margin: 0 auto;">{svg_deponie}</div>
+</div>
+"""
+components.html(html_deponie, height=340, scrolling=False)
+st.divider()
+
 KONZEPT_LABELS = {
     "ads": "Adsorption (ADS)",
     "fcdi_ads": "FCDI + ADS",
