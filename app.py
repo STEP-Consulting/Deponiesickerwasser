@@ -36,32 +36,40 @@ st.set_page_config(
 
 def hole_passwort():
     try:
-        return st.secrets["password"]
+        pw = st.secrets["password"]
+        if pw is not None and str(pw) != "":
+            return str(pw)
     except Exception:
-        return os.environ.get("APP_PASSWORD")
+        pass
+    env_pw = os.environ.get("APP_PASSWORD")
+    return env_pw if env_pw else None
 
 
 def check_password():
+    """True, wenn das Passwort korrekt eingegeben wurde."""
     if st.session_state.get("password_correct", False):
         return True
 
     soll = hole_passwort()
-
-    if not soll:
-        return True
-
     st.subheader("🔒 Passwortgeschützter Bereich")
 
-    pwd = st.text_input(
-        "Passwort eingeben:",
-        type="password",
-    )
+    if not soll:
+        st.error(
+            "Es ist kein Passwort konfiguriert. Bitte `password` in "
+            "`.streamlit/secrets.toml` (bzw. in den Secrets der Hosting-Plattform) "
+            "oder die Umgebungsvariable `APP_PASSWORD` setzen."
+        )
+        return False
 
-    if st.button("Anmelden"):
-        if hmac.compare_digest(
-            pwd.encode("utf-8"),
-            str(soll).encode("utf-8"),
-        ):
+    with st.form("login_form", clear_on_submit=False):
+        pwd = st.text_input(
+            "Bitte gib das Passwort ein, um die Simulation zu starten:",
+            type="password",
+        )
+        submitted = st.form_submit_button("Anmelden")
+
+    if submitted:
+        if hmac.compare_digest(pwd.encode("utf-8"), soll.encode("utf-8")):
             st.session_state["password_correct"] = True
             st.rerun()
         else:
