@@ -491,68 +491,77 @@ with st.sidebar.expander("💶 Kostenannahmen", expanded=False):
 
 
 # =========================================================
-# 11. ZULAUFKONZENTRATIONEN
+# 11 & 14. PLATZHALTER FÜR REIHENFOLGE: ERST FLIESSBILD, DANN EINGABE
 # =========================================================
 
-st.header("🧪 Zulaufkonzentrationen (Deponiesickerwasser)")
+svg_placeholder = st.empty()
+feed_placeholder = st.empty()
 
-if "dep_feed" not in st.session_state:
-    st.session_state.dep_feed = dict(sim.DEFAULT_FEED)
 
-c1, c2, c3, c4, c5 = st.columns(5)
+# =========================================================
+# 11. ZULAUFKONZENTRATIONEN (IM UNTEREN CONTAINER GERENDERT)
+# =========================================================
 
-with c1:
-    pfas_20 = st.number_input(
-        "PFAS-20 (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_20", 0.0)),
-        step=500.0,
-        key="input_pfas_20",
-    )
+with feed_placeholder.container():
+    st.header("🧪 Zulaufkonzentrationen (Deponiesickerwasser)")
 
-with c2:
-    pfas_4 = st.number_input(
-        "PFAS-4 (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_4", 0.0)),
-        step=100.0,
-        key="input_pfas_4",
-    )
+    if "dep_feed" not in st.session_state:
+        st.session_state.dep_feed = dict(sim.DEFAULT_FEED)
 
-with c3:
-    pfas_kurz = st.number_input(
-        "PFAS kurzk. (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_kurz", 0.0)),
-        step=500.0,
-        key="input_pfas_kurz",
-    )
+    c1, c2, c3, c4, c5 = st.columns(5)
 
-with c4:
-    pfas_lang = st.number_input(
-        "PFAS langk. (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_lang", 0.0)),
-        step=100.0,
-        key="input_pfas_lang",
-    )
+    with c1:
+        pfas_20 = st.number_input(
+            "PFAS-20 (ng/L)",
+            min_value=0.0,
+            value=float(st.session_state.dep_feed.get("pfas_20", 0.0)),
+            step=500.0,
+            key="input_pfas_20",
+        )
 
-with c5:
-    csb = st.number_input(
-        "CSB (mg/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("csb", 0.0)),
-        step=25.0,
-        key="input_csb",
-    )
+    with c2:
+        pfas_4 = st.number_input(
+            "PFAS-4 (ng/L)",
+            min_value=0.0,
+            value=float(st.session_state.dep_feed.get("pfas_4", 0.0)),
+            step=100.0,
+            key="input_pfas_4",
+        )
 
-st.session_state.dep_feed = {
-    "pfas_20": pfas_20,
-    "pfas_4": pfas_4,
-    "pfas_kurz": pfas_kurz,
-    "pfas_lang": pfas_lang,
-    "csb": csb,
-}
+    with c3:
+        pfas_kurz = st.number_input(
+            "PFAS kurzk. (ng/L)",
+            min_value=0.0,
+            value=float(st.session_state.dep_feed.get("pfas_kurz", 0.0)),
+            step=500.0,
+            key="input_pfas_kurz",
+        )
+
+    with c4:
+        pfas_lang = st.number_input(
+            "PFAS langk. (ng/L)",
+            min_value=0.0,
+            value=float(st.session_state.dep_feed.get("pfas_lang", 0.0)),
+            step=100.0,
+            key="input_pfas_lang",
+        )
+
+    with c5:
+        csb = st.number_input(
+            "CSB (mg/L)",
+            min_value=0.0,
+            value=float(st.session_state.dep_feed.get("csb", 0.0)),
+            step=25.0,
+            key="input_csb",
+        )
+
+    st.session_state.dep_feed = {
+        "pfas_20": pfas_20,
+        "pfas_4": pfas_4,
+        "pfas_kurz": pfas_kurz,
+        "pfas_lang": pfas_lang,
+        "csb": csb,
+    }
 
 
 # =========================================================
@@ -599,41 +608,41 @@ except Exception as e:
 
 
 # =========================================================
-# 14. PROZESSFLIESSBILD ANZEIGEN
+# 14. PROZESSFLIESSBILD OBEN IN DEN PLATZHALTER SCHREIBEN
 # =========================================================
 
-st.subheader("🗺️ Anlagen-Prozessfließbild")
+with svg_placeholder.container():
+    st.subheader("🗺️ Anlagen-Prozessfließbild")
 
-svg_deponie = build_deponie_svg(konzept, kenn)
+    svg_deponie = build_deponie_svg(konzept, kenn)
 
-html_deponie = f"""
-<div style="
-    background: #ffffff;
-    padding: 16px;
-    border-radius: 8px;
-    border: 1px solid #000000;
-    width: 100%;
-    box-sizing: border-box;
-    overflow-x: auto;
-">
+    html_deponie = f"""
     <div style="
-        min-width: 820px;
-        max-width: 1280px;
-        margin: 0 auto;
+        background: #ffffff;
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid #000000;
+        width: 100%;
+        box-sizing: border-box;
+        overflow-x: auto;
     ">
-        {svg_deponie}
+        <div style="
+            min-width: 820px;
+            max-width: 1280px;
+            margin: 0 auto;
+        ">
+            {svg_deponie}
+        </div>
     </div>
-</div>
-"""
+    """
 
-components.html(
-    html_deponie,
-    height=340,
-    scrolling=False,
-)
+    components.html(
+        html_deponie,
+        height=340,
+        scrolling=False,
+    )
 
-st.divider()
-
+    st.divider()
 
 # =========================================================
 # 15. REGISTERKARTEN
