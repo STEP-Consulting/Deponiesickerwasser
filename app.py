@@ -491,6 +491,43 @@ with st.sidebar.expander("💶 Kostenannahmen", expanded=False):
 
 
 # =========================================================
+# 14. PROZESSFLIESSBILD ANZEIGEN (nutzt direkt `kenn` aus Schritt 13)
+# =========================================================
+
+st.subheader("🗺️ Anlagen-Prozessfließbild")
+
+svg_deponie = build_deponie_svg(konzept, kenn)
+
+html_deponie = f"""
+<div style="
+    background: #ffffff;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid #000000;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+">
+    <div style="
+        min-width: 820px;
+        max-width: 1280px;
+        margin: 0 auto;
+    ">
+        {svg_deponie}
+    </div>
+</div>
+"""
+
+components.html(
+    html_deponie,
+    height=340,
+    scrolling=False,
+)
+
+st.divider()
+
+
+# =========================================================
 # 11. ZULAUFKONZENTRATIONEN
 # =========================================================
 
@@ -583,41 +620,6 @@ except Exception as e:
     st.error(f"Fehler bei der Simulation: {e}")
     st.stop()
 
-# =========================================================
-# 14. PROZESSFLIESSBILD ANZEIGEN (nutzt direkt `kenn` aus Schritt 13)
-# =========================================================
-
-st.subheader("🗺️ Anlagen-Prozessfließbild")
-
-svg_deponie = build_deponie_svg(konzept, kenn)
-
-html_deponie = f"""
-<div style="
-    background: #ffffff;
-    padding: 16px;
-    border-radius: 8px;
-    border: 1px solid #000000;
-    width: 100%;
-    box-sizing: border-box;
-    overflow-x: auto;
-">
-    <div style="
-        min-width: 820px;
-        max-width: 1280px;
-        margin: 0 auto;
-    ">
-        {svg_deponie}
-    </div>
-</div>
-"""
-
-components.html(
-    html_deponie,
-    height=340,
-    scrolling=False,
-)
-
-st.divider()
 
 
 # =========================================================
