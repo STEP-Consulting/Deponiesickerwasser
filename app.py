@@ -491,7 +491,115 @@ with st.sidebar.expander("💶 Kostenannahmen", expanded=False):
 
 
 # =========================================================
-# 14. PROZESSFLIESSBILD ANZEIGEN (nutzt direkt `kenn` aus Schritt 13)
+# 11. ZULAUFKONZENTRATIONEN
+# =========================================================
+
+st.header("🧪 Zulaufkonzentrationen (Deponiesickerwasser)")
+
+if "dep_feed" not in st.session_state:
+    st.session_state.dep_feed = dict(sim.DEFAULT_FEED)
+
+c1, c2, c3, c4, c5 = st.columns(5)
+
+with c1:
+    pfas_20 = st.number_input(
+        "PFAS-20 (ng/L)",
+        min_value=0.0,
+        value=float(st.session_state.dep_feed.get("pfas_20", 0.0)),
+        step=500.0,
+        key="input_pfas_20",
+    )
+
+with c2:
+    pfas_4 = st.number_input(
+        "PFAS-4 (ng/L)",
+        min_value=0.0,
+        value=float(st.session_state.dep_feed.get("pfas_4", 0.0)),
+        step=100.0,
+        key="input_pfas_4",
+    )
+
+with c3:
+    pfas_kurz = st.number_input(
+        "PFAS kurzk. (ng/L)",
+        min_value=0.0,
+        value=float(st.session_state.dep_feed.get("pfas_kurz", 0.0)),
+        step=500.0,
+        key="input_pfas_kurz",
+    )
+
+with c4:
+    pfas_lang = st.number_input(
+        "PFAS langk. (ng/L)",
+        min_value=0.0,
+        value=float(st.session_state.dep_feed.get("pfas_lang", 0.0)),
+        step=100.0,
+        key="input_pfas_lang",
+    )
+
+with c5:
+    csb = st.number_input(
+        "CSB (mg/L)",
+        min_value=0.0,
+        value=float(st.session_state.dep_feed.get("csb", 0.0)),
+        step=25.0,
+        key="input_csb",
+    )
+
+st.session_state.dep_feed = {
+    "pfas_20": pfas_20,
+    "pfas_4": pfas_4,
+    "pfas_kurz": pfas_kurz,
+    "pfas_lang": pfas_lang,
+    "csb": csb,
+}
+
+
+# =========================================================
+# 12. SIMULATIONSPARAMETER ERSTELLEN
+# =========================================================
+
+p_basis = sim.standard_parameter()
+
+p_basis.update({
+    "q_feed": q_feed,
+    "feed": dict(st.session_state.dep_feed),
+    "nf_ausbeute": nf_ausbeute,
+    "fcdi_ausbeute": fcdi_ausbeute,
+    "nf_sec_kwh_m3_perm": nf_sec,
+    "fcdi_sec_kwh_m3_dil": fcdi_sec,
+    "nf_ret_pfas20": nf_ret_pfas20,
+    "nf_ret_csb": nf_ret_csb,
+    "fcdi_ret_pfas20": fcdi_ret_pfas20,
+    "fcdi_ret_csb": fcdi_ret_csb,
+    "ads_ret_pfas20": ads_ret_pfas20,
+    "ads_ret_csb": ads_ret_csb,
+    "csb_qe_mg_g": csb_qe,
+    "strompreis_eur_kwh": strompreis,
+    "gak_preis_eur_kg": gak_preis,
+})
+
+
+# =========================================================
+# 13. SIMULATION FÜR DAS AUSGEWÄHLTE KONZEPT
+# =========================================================
+
+p_ein = {
+    **p_basis,
+    "konzept": konzept,
+}
+
+try:
+    out = sim.simuliere(p_ein)
+    df_res = out["df"]
+    kenn = out["kenn"]
+except Exception as e:
+    st.error(f"Fehler bei der Simulation: {e}")
+    st.stop()
+
+
+# =========================================================
+# 14. PROZESSFLIESSBILD ANZEIGEN
 # =========================================================
 
 st.subheader("🗺️ Anlagen-Prozessfließbild")
@@ -525,101 +633,6 @@ components.html(
 )
 
 st.divider()
-
-
-# =========================================================
-# 11. ZULAUFKONZENTRATIONEN
-# =========================================================
-
-st.header("🧪 Zulaufkonzentrationen (Deponiesickerwasser)")
-
-if "dep_feed" not in st.session_state:
-    st.session_state.dep_feed = dict(sim.DEFAULT_FEED)
-
-c1, c2, c3, c4, c5 = st.columns(5)
-
-with c1:
-    st.session_state.dep_feed["pfas_20"] = st.number_input(
-        "PFAS-20 (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_20", 0.0)),
-        step=500.0,
-    )
-
-with c2:
-    st.session_state.dep_feed["pfas_4"] = st.number_input(
-        "PFAS-4 (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_4", 0.0)),
-        step=100.0,
-    )
-
-with c3:
-    st.session_state.dep_feed["pfas_kurz"] = st.number_input(
-        "PFAS kurzk. (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_kurz", 0.0)),
-        step=500.0,
-    )
-
-with c4:
-    st.session_state.dep_feed["pfas_lang"] = st.number_input(
-        "PFAS langk. (ng/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("pfas_lang", 0.0)),
-        step=100.0,
-    )
-
-with c5:
-    st.session_state.dep_feed["csb"] = st.number_input(
-        "CSB (mg/L)",
-        min_value=0.0,
-        value=float(st.session_state.dep_feed.get("csb", 0.0)),
-        step=25.0,
-    )
-
-
-# =========================================================
-# 12. SIMULATIONSPARAMETER ERSTELLEN (vor der Simulation & dem SVG!)
-# =========================================================
-
-p_basis = sim.standard_parameter()
-
-p_basis.update({
-    "q_feed": q_feed,
-    "feed": dict(st.session_state.dep_feed),
-    "nf_ausbeute": nf_ausbeute,
-    "fcdi_ausbeute": fcdi_ausbeute,
-    "nf_sec_kwh_m3_perm": nf_sec,
-    "fcdi_sec_kwh_m3_dil": fcdi_sec,
-    "nf_ret_pfas20": nf_ret_pfas20,
-    "nf_ret_csb": nf_ret_csb,
-    "fcdi_ret_pfas20": fcdi_ret_pfas20,
-    "fcdi_ret_csb": fcdi_ret_csb,
-    "ads_ret_pfas20": ads_ret_pfas20,
-    "ads_ret_csb": ads_ret_csb,
-    "csb_qe_mg_g": csb_qe,
-    "strompreis_eur_kwh": strompreis,
-    "gak_preis_eur_kg": gak_preis,
-})
-
-# =========================================================
-# 13. SIMULATION FÜR DAS AUSGEWÄHLTE KONZEPT
-# =========================================================
-
-p_ein = {
-    **p_basis,
-    "konzept": konzept,
-}
-
-try:
-    out = sim.simuliere(p_ein)
-    df_res = out["df"]
-    kenn = out["kenn"]
-except Exception as e:
-    st.error(f"Fehler bei der Simulation: {e}")
-    st.stop()
-
 
 
 # =========================================================
